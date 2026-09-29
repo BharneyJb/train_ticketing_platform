@@ -7,25 +7,88 @@ class Booking extends Model {
 
     static async findByCustomerId(customerId) {
         const [rows] = await connection.execute(
-            `SELECT
-                b.*,
-                s.departureTime, s.arrivalTime,
-                t.code as trainName, t.code as trainNumber,
-                st1.name as fromStation,
-                st2.name as toStation,
-                (SELECT GROUP_CONCAT(CONCAT(c.code, ' ', seat.code) SEPARATOR ', ')
-                 FROM bookedSeats bs
-                 JOIN seats seat ON bs.seatId = seat.id
-                 JOIN coaches c ON seat.coachId = c.id
-                 WHERE bs.bookingId = b.id) as seats
-             FROM bookings b
-             JOIN schedules s ON b.scheduleId = s.id
-             JOIN trains t ON s.trainId = t.id
-             JOIN stations st1 ON s.stationId = st1.id
-             JOIN stations st2 ON s.stationId = st2.id
-             WHERE b.customerId = ?`,
+            `
+        SELECT
+            b.id,
+            b.date,
+            b.arrivalTime,
+            b.departureTime,
+            b.scheduleId,
+            b.customerId,
+
+            t.code AS trainName,
+            t.code AS trainNumber,
+
+            st1.name AS fromStation,
+            st2.name AS toStation,
+
+            (
+                SELECT GROUP_CONCAT(
+                    CONCAT(
+                        c.code,
+                        REPLACE(seat.code, CONCAT(c.code, '-'), '')
+                    )
+                    SEPARATOR ', '
+                )
+                FROM bookedSeats bs
+                JOIN seats seat
+                    ON bs.seatId = seat.id
+                JOIN coaches c
+                    ON seat.coachId = c.id
+                WHERE bs.bookingId = b.id
+            ) AS seats,
+
+            (
+                SELECT GROUP_CONCAT(
+                    bs.passengerType
+                    SEPARATOR ', '
+                )
+                FROM bookedSeats bs
+                WHERE bs.bookingId = b.id
+            ) AS passengerTypes,
+
+            (
+                SELECT SUM(bs.amount)
+                FROM bookedSeats bs
+                WHERE bs.bookingId = b.id
+            ) AS totalAmount,
+
+            (
+                SELECT GROUP_CONCAT(
+                    DISTINCT tc.name
+                    SEPARATOR ', '
+                )
+                FROM bookedSeats bs
+                JOIN seats seat
+                    ON bs.seatId = seat.id
+                JOIN coaches c
+                    ON seat.coachId = c.id
+                JOIN travelClasses tc
+                    ON c.travelClassId = tc.id
+                WHERE bs.bookingId = b.id
+            ) AS travelClass
+
+        FROM bookings b
+
+        JOIN schedules s
+            ON b.scheduleId = s.id
+
+        JOIN trains t
+            ON s.trainId = t.id
+
+        JOIN stations st1
+            ON s.departureStation = st1.id
+
+        JOIN stations st2
+            ON s.stationId = st2.id
+
+        WHERE b.customerId = ?
+
+        ORDER BY b.id DESC
+        `,
             [customerId]
         );
+
         return rows;
     }
 

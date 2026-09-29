@@ -37,6 +37,11 @@ router.get("/stations/:id", findStation);
 // ─── All routes below this line require a valid JWT ──────────────────────────
 router.use(customerAuth);
 
+// booking routes
+router.get("/bookings", allBookings);
+router.get("/bookings/:id", findBooking);
+router.post("/bookings", storeBooking);
+
 // seat routes
 router.get("/seats", allSeats);
 router.get("/seats/:id", findSeat);
@@ -53,6 +58,7 @@ router.get("/fares/:id", findFare);
 // booked-seat routes
 router.get("/booked-seats", allBookedSeats);
 router.post("/booked-seats", storeBookedSeat);
+
 
 // train routes
 router.get("/trains", allTrains);

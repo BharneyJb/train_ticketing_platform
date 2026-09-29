@@ -2,7 +2,7 @@ const { Router } = require("express");
 const { allCoaches, findCoach } = require("../controllers/coachController");
 const { findBooking, storeBooking, allBookings } = require("../controllers/bookingController");
 const { storeCustomer, findCustomer, updateCustomer } = require("../controllers/customerController");
-const { allSchedules, findSchedule, getSchedulesByRoute, getScheduleOptions } = require("../controllers/scheduleController");
+const { allSchedules, findSchedule, getSchedulesByRoute, getScheduleOptions, getUpcomingSchedules } = require("../controllers/scheduleController");
 const { findSeat, allSeats } = require("../controllers/seatController");
 const { allStations, findStation } = require("../controllers/stationController");
 const { allFares, findFare, faresWithAmounts } = require("../controllers/faresController");
@@ -21,27 +21,21 @@ router.route('/login').get((req, res) => { }).post(customerLogin)
 // Register: must sit above customerAuth middleware so unauthenticated users can access it
 router.post('/register', customerValidator, storeCustomer)
 
-// ─── All routes below this line require a valid JWT ──────────────────────────
-router.use(customerAuth);
-
-// coaches routes
-router.get("/coaches", allCoaches);
-router.get("/coaches/:id", findCoach);
-
-// booking routes
-router.get("/bookings", allBookings);
-router.get("/bookings/:id", findBooking);
-router.post("/bookings", storeBooking);
-
-// customer routes
-router.get("/customers", findCustomer);
-router.put("/customers", updateCustomer);
-
-// schedule routes
+// ─── Public read-only routes (no auth required) ───────────────────────────────
+// Schedules and stations are public — browsing trains shouldn't require login
+// IMPORTANT: specific paths must come BEFORE wildcard :id routes
+router.get("/schedules/upcoming", getUpcomingSchedules);  // home screen fast-track list
+router.get("/schedules/popular", allSchedules);            // alias for all schedules
 router.get("/schedules/route/:fromStationId/:toStationId", getSchedulesByRoute);
 router.get("/schedules", allSchedules);
 router.get("/schedules/:id/options", getScheduleOptions);
 router.get("/schedules/:id", findSchedule);
+
+router.get("/stations", allStations);
+router.get("/stations/:id", findStation);
+
+// ─── All routes below this line require a valid JWT ──────────────────────────
+router.use(customerAuth);
 
 // seat routes
 router.get("/seats", allSeats);

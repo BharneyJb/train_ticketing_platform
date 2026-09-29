@@ -33,8 +33,124 @@ let findSchedule = async (req, res) => {
 }
 
 let allSchedules = async (req, res) => {
-    let results = await Schedule.find()
-    res.send(results)
+    try {
+        const connection = require("../models/connection");
+
+        // departureStation column stores a station ID (int), stationId is the arrival station FK
+        const sql = `
+            SELECT
+                s.id,
+                s.name,
+                s.departureTime,
+                s.arrivalTime,
+                s.departureStation,
+                s.stationId,
+                s.distance,
+                s.trainId,
+                from_st.name   AS fromStationName,
+                from_st.city   AS fromCity,
+                to_st.name     AS toStationName,
+                to_st.city     AS toCity,
+                (
+                    SELECT COUNT(*) FROM seats se
+                    JOIN coaches c ON se.coachId = c.id
+                    WHERE se.status = 'Available'
+                ) AS available_seats
+            FROM schedules s
+            LEFT JOIN stations from_st ON s.departureStation = from_st.id
+            LEFT JOIN stations to_st   ON s.stationId        = to_st.id
+            ORDER BY s.departureTime ASC
+        `;
+
+        const [rows] = await connection.query(sql);
+
+        // Map to field names the Flutter app understands
+        const schedules = rows.map(r => ({
+            id:              r.id,
+            name:            r.name,
+            trainName:       r.name,
+            from:            r.fromStationName || r.fromCity || String(r.departureStation || ''),
+            to:              r.toStationName   || r.toCity   || '',
+            departureStation: r.fromStationName || String(r.departureStation || ''),
+            stationId:       r.stationId,
+            trainId:         r.trainId,
+            departureTime:   r.departureTime,
+            arrivalTime:     r.arrivalTime,
+            available_seats: Number(r.available_seats) || 1,
+            price:           0,
+        }));
+
+        res.send(schedules);
+    } catch (error) {
+        console.error('Error fetching schedules:', error);
+        res.status(500).send({ error: 'Failed to fetch schedules', message: error.message });
+    }
+}
+
+/**
+ * GET /schedules/upcoming
+ * Returns only bookable trains for today:
+ *   - departureTime is today's date (server local)
+ *   - departureTime is still in the future (not departed yet)
+ *   - at least 1 seat with status='Available' exists for that train
+ * This powers the "Upcoming Trains" fast-track list on the Home screen.
+ */
+let getUpcomingSchedules = async (req, res) => {
+    try {
+        const connection = require("../models/connection");
+
+        const sql = `
+            SELECT
+                s.id,
+                s.name,
+                s.departureTime,
+                s.arrivalTime,
+                s.departureStation,
+                s.stationId,
+                s.distance,
+                s.trainId,
+                from_st.name  AS fromStationName,
+                from_st.city  AS fromCity,
+                to_st.name    AS toStationName,
+                to_st.city    AS toCity,
+                (
+                    SELECT COUNT(*)
+                    FROM   seats se
+                    JOIN   coaches c ON se.coachId = c.id
+                    WHERE  c.trainId = s.trainId
+                    AND    se.status = 'Available'
+                ) AS available_seats
+            FROM   schedules s
+            LEFT JOIN stations from_st ON s.departureStation = from_st.id
+            LEFT JOIN stations to_st   ON s.stationId        = to_st.id
+            WHERE  DATE(s.departureTime) = CURDATE()
+            AND    s.departureTime       > NOW()
+            HAVING available_seats       > 0
+            ORDER  BY s.departureTime ASC
+        `;
+
+        const [rows] = await connection.query(sql);
+
+        const schedules = rows.map(r => ({
+            id:               r.id,
+            name:             r.name,
+            trainName:        r.name,
+            from:             r.fromStationName || r.fromCity || String(r.departureStation || ''),
+            to:               r.toStationName   || r.toCity   || '',
+            departureStation: r.fromStationName || String(r.departureStation || ''),
+            stationId:        r.stationId,
+            trainId:          r.trainId,
+            departureTime:    r.departureTime,
+            arrivalTime:      r.arrivalTime,
+            available_seats:  Number(r.available_seats),
+            price:            0,
+        }));
+
+        res.send(schedules);
+    } catch (error) {
+        console.error('Error fetching upcoming schedules:', error);
+        res.status(500).send({ error: 'Failed to fetch upcoming schedules', message: error.message });
+    }
 }
 
 let getSchedulesByRoute = async (req, res) => {
@@ -45,13 +161,11 @@ let getSchedulesByRoute = async (req, res) => {
         const connection = require("../models/connection");
 
         let sql = `
-            SELECT s.*, t.code as trainName, t.code as trainNumber, st1.stationName as fromStation, st2.stationName as toStation
+            SELECT s.*, t.code as trainName, t.code as trainNumber, st1.name as fromStation, st1.name as toStation
             FROM schedules s
             JOIN trains t ON s.trainId = t.id
-            JOIN stations st1 ON s.fromStationId = st1.id
-            JOIN stations st2 ON s.toStationId = st2.id
-            WHERE s.fromStationId = ?
-            AND s.toStationId = ?
+            JOIN stations st1 ON s.stationId = st1.id
+            WHERE s.stationId = ?
         `;
 
         const params = [fromStationId, toStationId];
@@ -129,4 +243,4 @@ let getScheduleOptions = async (req, res) => {
     }
 }
 
-module.exports = { storeSchedule, allSchedules, findSchedule, updateSchedule, deleteSchedule, getSchedulesByRoute, getScheduleOptions }
+module.exports = { storeSchedule, allSchedules, findSchedule, updateSchedule, deleteSchedule, getSchedulesByRoute, getScheduleOptions, getUpcomingSchedules }

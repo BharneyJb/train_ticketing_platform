@@ -11,9 +11,9 @@ class Booking extends Model {
                 b.*,
                 s.departureTime, s.arrivalTime,
                 t.code as trainName, t.code as trainNumber,
-                st1.stationName as fromStation,
-                st2.stationName as toStation,
-                (SELECT GROUP_CONCAT(CONCAT(c.coachNumber, ' ', seat.seatNumber) SEPARATOR ', ')
+                st1.name as fromStation,
+                st2.name as toStation,
+                (SELECT GROUP_CONCAT(CONCAT(c.code, ' ', seat.code) SEPARATOR ', ')
                  FROM bookedSeats bs
                  JOIN seats seat ON bs.seatId = seat.id
                  JOIN coaches c ON seat.coachId = c.id
@@ -21,8 +21,8 @@ class Booking extends Model {
              FROM bookings b
              JOIN schedules s ON b.scheduleId = s.id
              JOIN trains t ON s.trainId = t.id
-             JOIN stations st1 ON s.fromStationId = st1.id
-             JOIN stations st2 ON s.toStationId = st2.id
+             JOIN stations st1 ON s.stationId = st1.id
+             JOIN stations st2 ON s.stationId = st2.id
              WHERE b.customerId = ?`,
             [customerId]
         );

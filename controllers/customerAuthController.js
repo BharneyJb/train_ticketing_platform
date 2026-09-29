@@ -5,7 +5,7 @@ const customerLogin = async (req, res) => {
     const { email, password } = req.body;
     let customer = await Customer.customerLogin(email, password);
     if (customer) {
-        const token = jwt.sign({ email: customer.email }, 'swiftrails', { expiresIn: '2h' });
+        const token = jwt.sign({ email: customer.email }, 'swiftrails', { expiresIn: '24h' });
         return res.json({
             message: 'Login successful',
             token,

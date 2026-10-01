@@ -1,3 +1,8 @@
+require('dotenv').config();
+console.log(
+    'Paystack key loaded:',
+    process.env.PAYSTACK_SECRET_KEY ? 'YES' : 'NO'
+);
 const express = require('express')
 const app = express()
 const mysql = require('mysql2/promise');

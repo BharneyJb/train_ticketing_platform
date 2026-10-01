@@ -92,6 +92,7 @@ class Booking extends Model {
         return rows;
     }
 
+
     static async createBooking(data) {
 
         const conn = connection;
@@ -126,14 +127,16 @@ class Booking extends Model {
 
             const bookingResult = await conn.execute(
                 `INSERT INTO bookings
-    (date, arrivalTime, departureTime, scheduleId, customerId)
-    VALUES (?,?,?,?,?)`,
+    (date, arrivalTime, departureTime, scheduleId, customerId, status, paymentStatus)
+    VALUES (?,?,?,?,?,?,?)`,
                 [
                     schedule.departureTime,
                     schedule.arrivalTime,
                     schedule.departureTime,
                     data.scheduleId,
-                    data.customerId
+                    data.customerId,
+                    'Pending',
+                    'unpaid'
                 ]
             );
             const bookingId = bookingResult[0].insertId;

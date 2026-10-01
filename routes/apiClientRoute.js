@@ -1,3 +1,12 @@
+const {
+    initializePayment,
+    verifyPayment
+} = require("../controllers/paymentController");
+
+console.log("Payment controller:", {
+    initializePayment,
+    verifyPayment
+});
 const { Router } = require("express");
 const { allCoaches, findCoach } = require("../controllers/coachController");
 const { findBooking, storeBooking, allBookings } = require("../controllers/bookingController");
@@ -37,10 +46,17 @@ router.get("/stations/:id", findStation);
 // ─── All routes below this line require a valid JWT ──────────────────────────
 router.use(customerAuth);
 
+
+
+
 // booking routes
 router.get("/bookings", allBookings);
 router.get("/bookings/:id", findBooking);
 router.post("/bookings", storeBooking);
+
+//payment
+router.post('/payments/initialize', initializePayment);
+router.get("/payments/verify/:reference", verifyPayment);
 
 // seat routes
 router.get("/seats", allSeats);
@@ -66,5 +82,6 @@ router.get("/trains/:id", findTrain);
 
 // amount routes
 router.get("/amounts/:id", findAmount);
+
 
 module.exports = router;

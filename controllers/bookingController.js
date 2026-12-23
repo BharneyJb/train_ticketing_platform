@@ -24,7 +24,7 @@ let storeBooking = async (req, res) => {
 
 let updateBooking = async (req, res) => {
     const { id } = req.params;
-    let booking = await Booking.findById(id)
+    let booking = await Booking.findByIdOrFail(id)
     booking.setProp(req.body)
     res.send(await booking.update())
 }

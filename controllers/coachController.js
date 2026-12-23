@@ -12,7 +12,7 @@ let storeCoach = async (req, res) => {
 
 let updateCoach = async (req, res)=>{
     const {id} = req.params;
-    let coach = await Coach.findById(id)
+    let coach = await Coach.findByIdOrFail(id)
     coach.setProp(req.body)
     res.send(await coach.update())
 }

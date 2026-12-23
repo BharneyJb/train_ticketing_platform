@@ -16,7 +16,9 @@ class Model {
     }
 
     static get tableName() {
-        return pluralize(this.name)
+        // Tables are camelCase (bookedSeats), and names are case-sensitive on Linux
+        const name = pluralize(this.name)
+        return name.charAt(0).toLowerCase() + name.slice(1)
     }
 
     static async find() {
@@ -40,6 +42,15 @@ class Model {
         return null
     }
 
+    static async findByIdOrFail(id) {
+        const record = await this.findById(id)
+        if (!record) {
+            const error = new Error(`${this.name} not found`)
+            error.status = 404
+            throw error
+        }
+        return record
+    }
 
     static async delete(id) {
         let sql = `DELETE FROM ${this.tableName} WHERE id = ?`

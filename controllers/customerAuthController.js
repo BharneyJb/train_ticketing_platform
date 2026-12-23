@@ -3,6 +3,9 @@ const Customer = require('../models/Customer');
 
 const customerLogin = async (req, res) => {
     const { email, password } = req.body;
+    if (typeof email !== 'string' || typeof password !== 'string') {
+        return res.status(400).json({ message: 'Email and password are required' });
+    }
     let customer = await Customer.customerLogin(email, password);
     if (customer) {
         const token = jwt.sign({ email: customer.email }, 'swiftrails', { expiresIn: '24h' });

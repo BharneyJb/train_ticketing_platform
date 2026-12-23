@@ -13,7 +13,7 @@ let storeTravelClass = async (req, res) => {
 let updateTravelClass = async (req, res)=>{
     const {id} = req.params;
 
-    let travelClass = await TravelClass.findById(id)
+    let travelClass = await TravelClass.findByIdOrFail(id)
     travelClass.setProp(req.body)
     res.send(await travelClass.update())
 }

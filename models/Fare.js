@@ -10,7 +10,7 @@ class Fare extends Model {
                         MAX(
                             CASE 
                                 WHEN f.passengerType = 'Adult' 
-                                THEN A.amount
+                                THEN a.amount
                          END
                         ) AS adultAmount,
 

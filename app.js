@@ -4,10 +4,12 @@ console.log(
     process.env.PAYSTACK_SECRET_KEY ? 'YES' : 'NO'
 );
 const express = require('express')
+require('express-async-errors'); // passes errors thrown in async handlers to errorHandler
 const app = express()
 const mysql = require('mysql2/promise');
 const apiClientRoute = require('./routes/apiClientRoute');
 const apiAdminRoute = require('./routes/apiAdminRoute');
+const errorHandler = require('./middleware/errorHandler');
 
 // Enable CORS for Flutter app
 app.use((req, res, next) => {
@@ -27,6 +29,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use("/admin", apiAdminRoute);
 app.use(apiClientRoute);
+app.use(errorHandler);
 
 
 

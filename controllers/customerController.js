@@ -13,13 +13,28 @@ let storeCustomer = async (req, res) => {
 }
 
 
+const PROFILE_FIELDS = ['firstName', 'surname', 'email', 'phone', 'gender', 'dob', 'nin', 'password']
+
 let updateCustomer = async (req, res) => {
     // Use authenticated customer from middleware
     let customer = req.customer;
-    if (req.body.password) {
-        req.body.password = bcrypt.hashSync(req.body.password, 10);
+    // Copy only profile fields: a body containing "id" would update another customer
+    const changes = {};
+    for (const field of PROFILE_FIELDS) {
+        if (req.body[field] !== undefined) changes[field] = req.body[field];
     }
-    customer.setProp(req.body);
+    if (changes.email && changes.email !== customer.email) {
+        const owner = await Customer.findByEmail(changes.email);
+        if (owner && owner.id !== customer.id) {
+            return res.status(409).json({ message: 'That email is already in use' });
+        }
+    }
+    if (changes.password) {
+        changes.password = bcrypt.hashSync(changes.password, 10);
+    } else {
+        delete changes.password;
+    }
+    customer.setProp(changes);
     const updated = await customer.update();
     if (!updated) {
         return res.status(500).json({ message: 'Update failed' });

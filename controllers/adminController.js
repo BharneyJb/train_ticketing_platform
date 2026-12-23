@@ -14,7 +14,7 @@ let storeAdmin = async (req, res) => {
 
 let updateAdmin = async (req, res)=> {
     const {id} = req.params;
-    let admin = await Admin.findById(id)
+    let admin = await Admin.findByIdOrFail(id)
     admin.setProp(req.body)
     res.send(await admin.update())
 }

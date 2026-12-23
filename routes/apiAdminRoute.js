@@ -54,7 +54,7 @@ router.route('/schedules/:id').get(findSchedule).put(scheduleValidator, updateSc
 router.route('/seats').get(allSeats).post(seatValidator, storeSeat)
 router.route('/seats/:id').get(findSeat).put(seatValidator, updateSeat).delete(deleteSeat)
 
-router.get('/', (req, res) => res.send('Hello Swift Rails!'))
+router.get('/', (req, res) => res.send('Hello SwyftRails!'))
 router.get('/', (req, res) => res.send(`Welcome, ${req.admin.name}`))
 
 

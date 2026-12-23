@@ -1,4 +1,4 @@
-# SwiftRails Train Ticketing Platform 🚂
+# SwyftRails Train Ticketing Platform 🚂
 
 A complete train ticketing ecosystem comprising a robust Node.js/Express backend and a modern frontend (Flutter/Web).
 
@@ -20,7 +20,7 @@ A complete train ticketing ecosystem comprising a robust Node.js/Express backend
 - [Contributing](#contributing)
 
 ## 📖 Introduction
-SwiftRails is a comprehensive platform for managing train schedules and ticketing. It allows customers to search for trains, check seat availability, and book tickets, while providing administrators with a full suite of tools to manage the railway infrastructure (trains, stations, coaches, and fares).
+SwyftRails is a comprehensive platform for managing train schedules and ticketing. It allows customers to search for trains, check seat availability, and book tickets, while providing administrators with a full suite of tools to manage the railway infrastructure (trains, stations, coaches, and fares).
 
 ## 🏗 Architecture Overview
 The project follows a **Client-Server architecture**:
@@ -171,4 +171,4 @@ TEST_DB_USER=root TEST_DB_PASSWORD= npm test
 4. Open a Pull Request.
 
 ---
-*SwiftRails Project Documentation*
+*SwyftRails Project Documentation*

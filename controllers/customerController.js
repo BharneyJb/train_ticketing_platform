@@ -1,8 +1,18 @@
 const Customer = require("../models/Customer")
 const bcrypt = require('bcrypt')
 
+const PROFILE_FIELDS = ['firstName', 'surname', 'email', 'phone', 'gender', 'dob', 'nin', 'password']
+
 let storeCustomer = async (req, res) => {
-    let customer = new Customer(req.body)
+    // Model.add() uses property names as column names, so passing it the raw
+    // body would let anyone who can reach /register inject SQL
+    let customer = new Customer()
+    for (const field of PROFILE_FIELDS) {
+        if (req.body[field] !== undefined) customer[field] = req.body[field];
+    }
+    if (await Customer.findByEmail(customer.email)) {
+        return res.status(409).json({ message: 'That email is already in use' });
+    }
     customer.password = bcrypt.hashSync(customer.password, 10);
     await customer.add()
     if (customer.id) {
@@ -12,8 +22,6 @@ let storeCustomer = async (req, res) => {
     }
 }
 
-
-const PROFILE_FIELDS = ['firstName', 'surname', 'email', 'phone', 'gender', 'dob', 'nin', 'password']
 
 let updateCustomer = async (req, res) => {
     // Use authenticated customer from middleware

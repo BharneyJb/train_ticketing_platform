@@ -5,6 +5,16 @@ const Fare = require("./Fare")
 
 class Booking extends Model {
 
+    // Returns the booking only if it belongs to this customer
+    static async findForCustomer(id, customerId) {
+        if (!Number.isInteger(Number(id))) return null
+        const [rows] = await connection.execute(
+            `SELECT * FROM ${this.tableName} WHERE id = ? AND customerId = ?`,
+            [Number(id), customerId]
+        );
+        return rows.length ? new this(rows[0]) : null
+    }
+
     static async findByCustomerId(customerId) {
         const [rows] = await connection.execute(
             `

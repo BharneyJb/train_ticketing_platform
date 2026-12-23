@@ -1,8 +1,4 @@
 const mysql = require('mysql2');
+const { db } = require('../config');
 
-module.exports = mysql.createPool({
-    host: '127.0.0.1',
-    user: 'root',
-    password: '',
-    database: 'train_ticketing',
-}).promise()
+module.exports = mysql.createPool(db).promise()

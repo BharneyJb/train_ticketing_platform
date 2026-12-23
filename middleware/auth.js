@@ -1,4 +1,4 @@
-const jwt = require('jsonwebtoken');
+const { verifyToken } = require('./token');
 const Admin = require('../models/Admin');
 
 module.exports = async (req, res, next) => {
@@ -6,8 +6,8 @@ module.exports = async (req, res, next) => {
     if(authorization){
         const token = authorization.split(' ')[1]
         try {
-            const {email} = jwt.verify(token, 'swiftrails')
-            const admin = await Admin.findByEmail(email)
+            const id = verifyToken(token, 'admin')
+            const admin = await Admin.findById(id)
             if(!admin) return res.status(401).json({message: 'Invalid credentials'})
             req.admin = admin
             next()

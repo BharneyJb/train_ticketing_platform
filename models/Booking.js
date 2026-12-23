@@ -95,7 +95,11 @@ class Booking extends Model {
 
     static async createBooking(data) {
 
-        const conn = connection;
+        // Read before opening the transaction, so a booking never holds one
+        // pooled connection while waiting for another
+        const pricing = await Fare.findWithAmounts();
+
+        const conn = await connection.getConnection();
 
         try {
 
@@ -140,8 +144,6 @@ class Booking extends Model {
                 ]
             );
             const bookingId = bookingResult[0].insertId;
-
-            const pricing = await Fare.findWithAmounts();
 
             const selectedClass = pricing.find(
                 item => Number(item.travelClassId) === Number(data.travelClassId)
@@ -236,7 +238,7 @@ class Booking extends Model {
         }
 
         finally {
-
+            conn.release();
         }
     }
 

@@ -14,7 +14,7 @@ let storeTrain = async (req, res) => {
 let updateTrain = async (req, res)=>{
     const {id} = req.params;
 
-    let train = await Train.findById(id)
+    let train = await Train.findByIdOrFail(id)
     train.setProp(req.body)
     res.send(await train.update())
 }

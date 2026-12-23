@@ -46,8 +46,13 @@ router.get("/stations/:id", findStation);
 // ─── All routes below this line require a valid JWT ──────────────────────────
 router.use(customerAuth);
 
+// coach routes
+router.get("/coaches", allCoaches);
+router.get("/coaches/:id", findCoach);
 
-
+// customer routes (the logged-in customer's own profile)
+router.get("/customers", findCustomer);
+router.put("/customers", updateCustomer);
 
 // booking routes
 router.get("/bookings", allBookings);

@@ -14,7 +14,7 @@ let storeAmount = async (req, res) => {
 
 let updateAmount = async (req, res)=>{
     const {id} = req.params;
-    let existingAmountValue = await Amount.findById(id)
+    let existingAmountValue = await Amount.findByIdOrFail(id)
     existingAmountValue.setProp(req.body)
     res.send(await existingAmountValue.update())
 

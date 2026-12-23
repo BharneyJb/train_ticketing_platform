@@ -13,7 +13,7 @@ let storeStation = async (req, res) => {
 
 let updateStation = async (req, res)=>{
     const {id} = req.params;
-    let station = await Station.findById(id)
+    let station = await Station.findByIdOrFail(id)
     station.setProp(req.body)
     
     res.send(await station.update())

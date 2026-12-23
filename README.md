@@ -125,7 +125,15 @@ The frontend should orchestrate the following API sequence:
    ```
 2. **Database Setup**:
    ```bash
-   mysql -u root -p < train_ticketing.sql
+   mysql -u root < train_ticketing.sql
+   ```
+   This creates the `train_ticketing` database and its tables. The server connects to
+   `127.0.0.1` as `root` with no password (see `models/connection.js`).
+
+   If you already have a database, add any missing columns instead. Your data is kept,
+   and the script is safe to run more than once:
+   ```bash
+   mysql -u root train_ticketing < migrations/001_add_missing_columns.sql
    ```
 3. **Run**:
    ```bash

@@ -12,7 +12,7 @@ let storeBookedSeat = async (req, res) => {
 
 let updateBookedSeat = async (req, res) => {
     const { id } = req.params;
-    let bookedSeat = await BookedSeat.findById(id)
+    let bookedSeat = await BookedSeat.findByIdOrFail(id)
     bookedSeat.setProp(req.body)
     res.send(await bookedSeat.update())
 }

@@ -16,7 +16,7 @@ let storeSchedule = async (req, res) => {
 
 let updateSchedule = async (req, res) => {
     const { id } = req.params;
-    let schedule = await Schedule.findById(id)
+    let schedule = await Schedule.findByIdOrFail(id)
     schedule.setProp(req.body)
     res.send(await schedule.update())
 }

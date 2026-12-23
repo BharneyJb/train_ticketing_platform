@@ -9,13 +9,13 @@ console.log("Payment controller:", {
 });
 const { Router } = require("express");
 const { allCoaches, findCoach } = require("../controllers/coachController");
-const { findBooking, storeBooking, allBookings } = require("../controllers/bookingController");
+const { findBooking, storeBooking, allBookings, cancelBooking } = require("../controllers/bookingController");
 const { storeCustomer, findCustomer, updateCustomer } = require("../controllers/customerController");
 const { allSchedules, findSchedule, getSchedulesByRoute, getScheduleOptions, getUpcomingSchedules } = require("../controllers/scheduleController");
 const { findSeat, allSeats } = require("../controllers/seatController");
 const { allStations, findStation } = require("../controllers/stationController");
 const { allFares, findFare, faresWithAmounts } = require("../controllers/faresController");
-const { allBookedSeats, storeBookedSeat } = require("../controllers/bookedSeatController");
+const { allBookedSeats } = require("../controllers/bookedSeatController");
 const { allTrains, findTrain } = require("../controllers/trainController");
 const { findAmount } = require("../controllers/amountController");
 const customerValidator = require("../validators/customerValidator");
@@ -58,6 +58,7 @@ router.put("/customers", updateCustomer);
 router.get("/bookings", allBookings);
 router.get("/bookings/:id", findBooking);
 router.post("/bookings", storeBooking);
+router.post("/bookings/:id/cancel", cancelBooking);
 
 //payment
 router.post('/payments/initialize', initializePayment);
@@ -76,9 +77,8 @@ router.get("/fares", allFares);
 router.get("/fares/pricing", faresWithAmounts);
 router.get("/fares/:id", findFare);
 
-// booked-seat routes
+// booked-seat routes (seats are added by POST /bookings, which checks price and availability)
 router.get("/booked-seats", allBookedSeats);
-router.post("/booked-seats", storeBookedSeat);
 
 
 // train routes

@@ -1,4 +1,5 @@
 const Fare = require("../models/Fare.js")
+const TravelClass = require("../models/TravelClass")
 
 let storeFare = async (req, res) => {
     let fare = new Fare(req.body)
@@ -13,6 +14,21 @@ let storeFare = async (req, res) => {
 let faresWithAmounts = async (req, res) => {
     let results = await Fare.findWithAmounts();
     res.send(results);
+}
+
+let updatePricing = async (req, res) => {
+    const { travelClassId } = req.params;
+    const { adultAmount, childAmount } = req.body;
+
+    for (const amount of [adultAmount, childAmount]) {
+        if (typeof amount !== 'number' || !(amount > 0)) {
+            return res.status(400).json({ message: 'Adult and child amounts must be numbers above zero' });
+        }
+    }
+
+    await TravelClass.findByIdOrFail(travelClassId);
+    await Fare.setPricing(travelClassId, { Adult: adultAmount, Child: childAmount });
+    res.json({ message: 'Pricing updated successfully' });
 }
 
 let updateFare = async (req, res) => {
@@ -45,5 +61,6 @@ module.exports = {
     findFare,
     updateFare,
     deleteFare,
-    faresWithAmounts
+    faresWithAmounts,
+    updatePricing
 }

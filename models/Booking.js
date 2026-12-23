@@ -103,6 +103,48 @@ class Booking extends Model {
     }
 
 
+    // Every customer's bookings, for staff. LEFT JOINs keep a booking listed even
+    // when its schedule isn't linked to a train or station.
+    static async findAllWithDetails() {
+        const [rows] = await connection.query(`
+            SELECT
+                b.id,
+                b.scheduleId,
+                b.customerId,
+                b.departureTime,
+                b.arrivalTime,
+                b.status,
+                b.paymentStatus,
+                CONCAT(cu.firstName, ' ', cu.surname) AS passengerName,
+                cu.email AS passengerEmail,
+                cu.phone AS passengerPhone,
+                t.code AS trainName,
+                st1.name AS fromStation,
+                st2.name AS toStation,
+                bs.seats,
+                bs.totalAmount
+            FROM bookings b
+            JOIN customers cu ON b.customerId = cu.id
+            JOIN schedules s ON b.scheduleId = s.id
+            LEFT JOIN trains t ON s.trainId = t.id
+            LEFT JOIN stations st1 ON s.departureStation = st1.id
+            LEFT JOIN stations st2 ON s.stationId = st2.id
+            LEFT JOIN (
+                SELECT
+                    booked.bookingId,
+                    GROUP_CONCAT(seat.code ORDER BY seat.id SEPARATOR ', ') AS seats,
+                    SUM(booked.amount) AS totalAmount
+                FROM bookedSeats booked
+                JOIN seats seat ON booked.seatId = seat.id
+                GROUP BY booked.bookingId
+            ) bs ON bs.bookingId = b.id
+            ORDER BY b.id DESC
+        `);
+
+        return rows;
+    }
+
+
     static async createBooking(data) {
 
         // Read before opening the transaction, so a booking never holds one

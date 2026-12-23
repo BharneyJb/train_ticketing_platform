@@ -55,4 +55,9 @@ let allBookings = async (req, res) => {
     }
 }
 
-module.exports = { storeBooking, allBookings, findBooking, updateBooking, deleteBooking }
+// Staff list: every customer's bookings
+let allBookingsForStaff = async (req, res) => {
+    res.send(await Booking.findAllWithDetails());
+}
+
+module.exports = { storeBooking, allBookings, allBookingsForStaff, findBooking, updateBooking, deleteBooking }

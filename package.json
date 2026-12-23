@@ -4,8 +4,9 @@
   "description": "train, booking, seats",
   "main": "app.js",
   "scripts": {
-    "test": "node --test test/*.test.js",
-    "dev": "nodemon app.js"
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "dev": "nodemon app.js",
+    "create-admin": "node scripts/create-admin.js"
   },
   "repository": {
     "type": "git",

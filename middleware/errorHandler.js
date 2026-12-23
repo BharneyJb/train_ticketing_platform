@@ -13,6 +13,7 @@ module.exports = (err, req, res, next) => {
     if (status >= 500) console.error(`${req.method} ${req.path} failed:`, err);
 
     res.status(status).json({
-        message: status >= 500 ? 'Internal server error' : err.message
+        // Only errors given a status on purpose have a message meant for the user
+        message: err.status ? err.message : 'Internal server error'
     });
 };

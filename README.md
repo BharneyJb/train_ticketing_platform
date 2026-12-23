@@ -79,10 +79,14 @@ frontend/
 #### 1. Ticket Booking Flow
 The frontend should orchestrate the following API sequence:
 1. **Search**: `GET /stations` $\rightarrow$ User selects `from` and `to` $\rightarrow$ `GET /schedules/route/:fromStationId/:toStationId`.
-2. **Schedule Selection**: User selects a train $\rightarrow$ `GET /schedules/:id/options`.
-3. **Seat Selection**: `GET /seats` (filtered by coach/train) $\rightarrow$ User selects a seat.
+2. **Schedule Selection**: User selects a train $\rightarrow$ `GET /schedules/:id/options?travelClassId=N`.
+3. **Seat Selection**: the options list each coach's seats, with `status` for that trip $\rightarrow$ User selects a seat.
 4. **Pricing**: `GET /fares/pricing` $\rightarrow$ Display final amount.
-5. **Confirmation**: `POST /bookings` $\rightarrow$ `POST /booked-seats`.
+5. **Booking**: `POST /bookings` holds the seats, unpaid, for 15 minutes (`SEAT_HOLD_MINUTES`). After that they are free for anyone.
+6. **Payment**: `POST /payments/initialize` $\rightarrow$ Paystack checkout $\rightarrow$ `GET /payments/verify/:reference`. To retry, call `initialize` again for the same booking: it first checks whether an earlier attempt went through, and answers `status: "Paid"` if so.
+7. **Ticket**: show one only when the booking's `status` is `Paid`.
+
+`GET /bookings` gives each booking a `status`: `Pending` (seats held), `Expired` (unpaid, seats released, can still be paid if nobody took them), `Paid` or `Cancelled`. A `paymentStatus` of `refund_due` means money arrived that has to be sent back by hand. `POST /bookings/:id/cancel` gives up an unpaid booking.
 
 #### 2. Authentication Flow
 - **Login**: `POST /login` $\rightarrow$ Receive JWT $\rightarrow$ Store in secure storage.
@@ -131,9 +135,10 @@ The frontend should orchestrate the following API sequence:
    connects with the `DB_*` settings from step 3.
 
    If you already have a database, add any missing columns instead. Your data is kept,
-   and the script is safe to run more than once:
+   and each script is safe to run more than once:
    ```bash
    mysql -u root train_ticketing < migrations/001_add_missing_columns.sql
+   mysql -u root train_ticketing < migrations/002_track_seats_per_trip.sql
    ```
 3. **Settings**: copy the example file and fill it in. The server won't start without
    `JWT_SECRET` and the database login.

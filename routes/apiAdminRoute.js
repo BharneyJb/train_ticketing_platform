@@ -2,7 +2,7 @@ const auth = require('../middleware/auth')
 const { Router } = require('express');
 const router = Router();
 const { allCoaches, storeCoach, findCoach, updateCoach, deleteCoach } = require('../controllers/coachController');
-const { allBookingsForStaff, storeBooking, findBooking, updateBooking, deleteBooking } = require('../controllers/bookingController');
+const { allBookingsForStaff, cancelBookingForStaff, storeBooking, findBooking, updateBooking, deleteBooking } = require('../controllers/bookingController');
 const { allCustomers, storeCustomer, findCustomer, updateCustomer, deleteCustomer } = require('../controllers/customerController');
 const { allSchedules, storeSchedule, findSchedule, updateSchedule, deleteSchedule } = require('../controllers/scheduleController');
 const { allSeats, storeSeat, findSeat, updateSeat, deleteSeat } = require('../controllers/seatController');
@@ -35,6 +35,7 @@ router.route('/coaches').get(allCoaches).post(coachValidator, storeCoach)
 router.route('/coaches/:id').get(findCoach).put(updateCoach).delete(deleteCoach)
 
 //Booking route
+router.post('/bookings/:id/cancel', cancelBookingForStaff)
 router.route('/bookings').get(allBookingsForStaff).post(bookingValidator, storeBooking)
 router.route('/bookings/:id').get(findBooking).put(updateBooking).delete(deleteBooking)
 

@@ -46,7 +46,7 @@ before(async () => {
             (1, 'Morning', 2, '1', '2030-01-01 12:00:00', '2030-01-01 09:00:00', 1),
             (2, 'No train yet', 2, '1', '2030-01-02 12:00:00', '2030-01-02 09:00:00', NULL);
         INSERT INTO bookings (id, scheduleId, customerId, status, paymentStatus) VALUES
-            (1, 1, 1, 'Confirmed', 'paid'), (2, 2, 2, 'Pending', 'unpaid');
+            (1, 1, 1, 'Paid', 'success'), (2, 2, 2, 'Pending', 'unpaid');
         INSERT INTO bookedSeats (bookingId, seatId, amount) VALUES (1, 1, 5000), (1, 2, 2500);
     `);
     ({ server, request } = await startServer());
@@ -70,6 +70,7 @@ test('staff see every booking, including one with no train or seats', async () =
     assert.equal(incomplete.passengerName, 'Bola Ade');
     assert.equal(incomplete.trainName, null);
     assert.equal(incomplete.seats, null);
+    assert.equal(incomplete.status, 'Expired'); // unpaid, and its hold has lapsed
 
     assert.equal(full.passengerName, 'Ada Obi');
     assert.equal(full.passengerEmail, ADA);
@@ -78,8 +79,8 @@ test('staff see every booking, including one with no train or seats', async () =
     assert.equal(full.toStation, 'Ibadan');
     assert.equal(full.seats, 'A-1, A-2');
     assert.equal(full.totalAmount, 7500);
-    assert.equal(full.status, 'Confirmed');
-    assert.equal(full.paymentStatus, 'paid');
+    assert.equal(full.status, 'Paid');
+    assert.equal(full.paymentStatus, 'success');
     assert.ok(!('password' in full));
 });
 
@@ -87,6 +88,7 @@ test('passengers cannot reach the staff endpoints', async () => {
     const calls = [
         ['GET', '/admin/bookings'], ['GET', '/admin/trains'], ['GET', '/admin/stations'],
         ['GET', '/admin/fares/pricing'], ['PUT', '/admin/fares/pricing/1'], ['DELETE', '/admin/stations/1'],
+        ['POST', '/admin/bookings/1/cancel'],
     ];
     for (const [method, url] of calls) {
         const body = method === 'PUT' ? { adultAmount: 1, childAmount: 1 } : undefined;
@@ -98,6 +100,19 @@ test('passengers cannot reach the staff endpoints', async () => {
 test('passengers still see only their own bookings', async () => {
     const res = await request('GET', '/bookings', { token: adaToken });
     assert.deepEqual(res.data.map(b => b.id), [1]);
+});
+
+test('staff can cancel a paid booking once, and it is marked for refund', async () => {
+    const cancel = id => request('POST', `/admin/bookings/${id}/cancel`, { token: adminToken });
+    assert.equal((await cancel(1)).status, 200);
+
+    const list = (await request('GET', '/admin/bookings', { token: adminToken })).data;
+    const booking = list.find(b => b.id === 1);
+    assert.equal(booking.status, 'Cancelled');
+    assert.equal(booking.paymentStatus, 'refund_due');
+
+    assert.equal((await cancel(1)).status, 409);
+    assert.equal((await cancel(99)).status, 404);
 });
 
 test('updating one class\'s pricing leaves classes that shared its amounts alone', async () => {

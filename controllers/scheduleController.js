@@ -51,11 +51,7 @@ let allSchedules = async (req, res) => {
                 from_st.city   AS fromCity,
                 to_st.name     AS toStationName,
                 to_st.city     AS toCity,
-                (
-                    SELECT COUNT(*) FROM seats se
-                    JOIN coaches c ON se.coachId = c.id
-                    WHERE se.status = 'Available'
-                ) AS available_seats
+                ${Seat.freeSeatsSql()} AS available_seats
             FROM schedules s
             LEFT JOIN stations from_st ON s.departureStation = from_st.id
             LEFT JOIN stations to_st   ON s.stationId        = to_st.id
@@ -76,7 +72,7 @@ let allSchedules = async (req, res) => {
             trainId: r.trainId,
             departureTime: r.departureTime,
             arrivalTime: r.arrivalTime,
-            available_seats: Number(r.available_seats) || 1,
+            available_seats: Number(r.available_seats),
             price: 0,
         }));
 
@@ -92,7 +88,7 @@ let allSchedules = async (req, res) => {
  * Returns only bookable trains for today:
  *   - departureTime is today's date (server local)
  *   - departureTime is still in the future (not departed yet)
- *   - at least 1 seat with status='Available' exists for that train
+ *   - at least 1 seat is still free on that trip
  * This powers the "Upcoming Trains" fast-track list on the Home screen.
  */
 let getUpcomingSchedules = async (req, res) => {
@@ -113,13 +109,7 @@ let getUpcomingSchedules = async (req, res) => {
         from_st.city AS fromCity,
         to_st.name AS toStationName,
         to_st.city AS toCity,
-        (
-            SELECT COUNT(*)
-            FROM seats se
-            JOIN coaches c ON se.coachId = c.id
-            WHERE c.trainId = s.trainId
-            AND se.status = 'Available'
-        ) AS available_seats
+        ${Seat.freeSeatsSql()} AS available_seats
     FROM schedules s
     LEFT JOIN stations from_st
         ON s.departureStation = from_st.id
@@ -225,7 +215,7 @@ let getScheduleOptions = async (req, res) => {
         );
 
         for (const coach of coaches) {
-            coach.seats = await Seat.findByCoach(coach.id);
+            coach.seats = await Seat.findByCoachForTrip(coach.id, schedule.id);
         }
 
         const pricing = await Fare.findWithAmounts();
@@ -255,4 +245,4 @@ let getScheduleOptions = async (req, res) => {
     }
 }
 
-module.exports = { storeSchedule, allSchedules, findSchedule, updateSchedule, deleteSchedule, getSchedulesByRoute, getScheduleOptions, getUpcomingSchedules }
+module.exports = { storeSchedule, allSchedules, findSchedule, updateSchedule, deleteSchedule, getSchedulesByRoute, getScheduleOptions, getUpcomingSchedules }

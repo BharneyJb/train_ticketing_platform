@@ -1,4 +1,5 @@
 const Booking = require("../models/Booking")
+const payments = require("../services/payments")
 
 let storeBooking = async (req, res) => {
     try {
@@ -16,7 +17,7 @@ let storeBooking = async (req, res) => {
     } catch (error) {
         console.error("Error creating booking:", error);
 
-        res.status(400).json({
+        res.status(error.status || 400).json({
             message: error.message
         });
     }
@@ -27,6 +28,17 @@ let updateBooking = async (req, res) => {
     let booking = await Booking.findByIdOrFail(id)
     booking.setProp(req.body)
     res.send(await booking.update())
+}
+
+// Lets a customer give up an unpaid booking, so its seats are free at once
+let cancelBooking = async (req, res) => {
+    const booking = await Booking.findForCustomer(req.params.id, req.customer.id)
+    if (!booking) return res.status(404).json({ message: 'Booking not found' })
+
+    // An attempt we haven't heard about may have gone through
+    await payments.settleEarlierAttempts(booking.id)
+    await Booking.cancelBooking(booking.id, { unpaidOnly: true })
+    res.json({ message: 'Booking cancelled', bookingId: booking.id, status: 'Cancelled' })
 }
 
 let deleteBooking = async (req, res) => {
@@ -55,4 +67,4 @@ let allBookings = async (req, res) => {
     }
 }
 
-module.exports = { storeBooking, allBookings, findBooking, updateBooking, deleteBooking }
+module.exports = { storeBooking, allBookings, findBooking, updateBooking, cancelBooking, deleteBooking }

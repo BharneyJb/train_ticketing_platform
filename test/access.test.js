@@ -222,3 +222,19 @@ test('registration ignores unknown fields and refuses an email in use', async ()
     assert.notEqual(rows[0].id, 999);
     assert.equal((await request('POST', '/register', { body })).status, 409);
 });
+
+test('a date of birth is returned as entered when the server is ahead of UTC', async () => {
+    const serverZone = process.env.TZ;
+    process.env.TZ = 'Africa/Lagos';
+    try {
+        const dob = '1994-05-12';
+        const saved = await request('PUT', '/customers', { token: adaToken, body: { dob } });
+        assert.equal(saved.data.user.dob, dob);
+        assert.equal((await request('GET', '/customers', { token: adaToken })).data.dob, dob);
+        const loggedIn = await request('POST', '/login', { body: { email: ADA, password: PASSWORD } });
+        assert.equal(loggedIn.data.user.dob, dob);
+    } finally {
+        if (serverZone === undefined) delete process.env.TZ;
+        else process.env.TZ = serverZone;
+    }
+});

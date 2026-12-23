@@ -11,7 +11,8 @@ let storeCustomer = async (req, res) => {
         if (req.body[field] !== undefined) customer[field] = req.body[field];
     }
     if (await Customer.findByEmail(customer.email)) {
-        return res.status(409).json({ message: 'That email is already in use' });
+        const message = 'That email is already in use';
+        return res.status(409).json({ message, errors: { email: message } });
     }
     customer.password = bcrypt.hashSync(customer.password, 10);
     await customer.add()

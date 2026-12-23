@@ -1,4 +1,4 @@
-const jwt = require('jsonwebtoken');
+const { signToken } = require('../middleware/token');
 const Admin = require('../models/Admin');
 const login = async (req, res) => {
     const { email, password } = req.body;
@@ -7,7 +7,7 @@ const login = async (req, res) => {
     }
     let admin = await Admin.login(email, password);
     if (admin) {
-        const token = jwt.sign({ email: admin.email }, 'swiftrails', { expiresIn: '1y' });
+        const token = signToken(admin, 'admin', '1y');
         // localStorage.setItem("token", token);
         return res.json({ message: 'Login successful', token });
 

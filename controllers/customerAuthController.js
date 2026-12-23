@@ -1,4 +1,4 @@
-const jwt = require('jsonwebtoken');
+const { signToken } = require('../middleware/token');
 const Customer = require('../models/Customer');
 
 const customerLogin = async (req, res) => {
@@ -8,7 +8,7 @@ const customerLogin = async (req, res) => {
     }
     let customer = await Customer.customerLogin(email, password);
     if (customer) {
-        const token = jwt.sign({ email: customer.email }, 'swiftrails', { expiresIn: '24h' });
+        const token = signToken(customer, 'customer', '24h');
         return res.json({
             message: 'Login successful',
             token,

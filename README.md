@@ -127,19 +127,33 @@ The frontend should orchestrate the following API sequence:
    ```bash
    mysql -u root < train_ticketing.sql
    ```
-   This creates the `train_ticketing` database and its tables. The server connects to
-   `127.0.0.1` as `root` with no password (see `models/connection.js`).
+   This creates the `train_ticketing` database and its tables. The server
+   connects with the `DB_*` settings from step 3.
 
    If you already have a database, add any missing columns instead. Your data is kept,
    and the script is safe to run more than once:
    ```bash
    mysql -u root train_ticketing < migrations/001_add_missing_columns.sql
    ```
-3. **Run**:
+3. **Settings**: copy the example file and fill it in. The server won't start without
+   `JWT_SECRET` and the database login.
+   ```bash
+   cp .env.example .env
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"  # a value for JWT_SECRET
+   ```
+4. **Run**:
    ```bash
    npm run dev  # Development
    node app.js  # Production
    ```
+
+### Tests
+The tests need a MySQL server. They drop and recreate their own database,
+`train_ticketing_test`, and never touch `train_ticketing`.
+```bash
+TEST_DB_USER=root TEST_DB_PASSWORD= npm test
+```
+`TEST_DB_HOST`, `TEST_DB_PORT` and `TEST_DB_NAME` can be set too.
 
 ## 🤝 Contributing
 1. Fork the repo.

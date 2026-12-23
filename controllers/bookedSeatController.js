@@ -1,7 +1,21 @@
 const BookedSeat = require("../models/bookedSeat.js")
+const Booking = require("../models/Booking")
+
+// Model.add() uses property names as column names, so never pass it a raw body
+const SEAT_FIELDS = ['seatId', 'passengerType', 'phone', 'email', 'nin', 'amount']
 
 let storeBookedSeat = async (req, res) => {
-    let bookedSeat = new BookedSeat(req.body)
+    let { bookingId } = req.body
+    // This handler also serves the admin route, where any booking may be changed
+    if (!req.admin) {
+        const booking = await Booking.findForCustomer(bookingId, req.customer.id)
+        if (!booking) return res.status(404).json({ message: 'Booking not found' })
+        bookingId = booking.id
+    }
+    let bookedSeat = new BookedSeat({ bookingId })
+    for (const field of SEAT_FIELDS) {
+        if (req.body[field] !== undefined) bookedSeat[field] = req.body[field]
+    }
     await bookedSeat.add()
     if (bookedSeat.id) {
         res.send('bookedSeat saved successfully')
@@ -29,7 +43,9 @@ let findBookedSeat = async (req, res) => {
 }
 
 let allBookedSeats = async (req, res) => {
-    let results = await BookedSeat.find()
+    let results = req.admin
+        ? await BookedSeat.find()
+        : await BookedSeat.findByCustomerId(req.customer.id)
     res.send(results)
 }
 

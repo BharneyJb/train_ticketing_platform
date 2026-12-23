@@ -36,7 +36,11 @@ let deleteBooking = async (req, res) => {
 
 let findBooking = async (req, res) => {
     const { id } = req.params;
-    let booking = await Booking.findById(id)
+    // This handler also serves the admin route, where any booking may be read
+    let booking = req.admin
+        ? await Booking.findById(id)
+        : await Booking.findForCustomer(id, req.customer.id)
+    if (!booking) return res.status(404).json({ message: 'Booking not found' })
     res.send(booking);
 }
 

@@ -8,6 +8,12 @@ const httpError = require("../httpError")
 const HOLD_MINUTES = Number(process.env.SEAT_HOLD_MINUTES) || 15;
 
 
+// 'Expired': unpaid, and the seats are no longer held
+const SHOWN_STATUS = `IF(
+    b.status = 'Pending' AND (b.holdExpiresAt IS NULL OR b.holdExpiresAt <= NOW()),
+    'Expired', b.status
+)`;
+
 class Booking extends Model {
 
     // Returns the booking only if it belongs to this customer
@@ -33,11 +39,7 @@ class Booking extends Model {
             b.paymentStatus,
             b.holdExpiresAt,
 
-            -- 'Expired': unpaid, and the seats are no longer held
-            IF(
-                b.status = 'Pending' AND (b.holdExpiresAt IS NULL OR b.holdExpiresAt <= NOW()),
-                'Expired', b.status
-            ) AS status,
+            ${SHOWN_STATUS} AS status,
 
             t.code AS trainName,
             t.code AS trainNumber,
@@ -115,6 +117,47 @@ class Booking extends Model {
         return rows;
     }
 
+
+    // Every customer's bookings, for staff. LEFT JOINs keep a booking listed even
+    // when its schedule isn't linked to a train or station.
+    static async findAllWithDetails() {
+        const [rows] = await connection.query(`
+            SELECT
+                b.id,
+                b.scheduleId,
+                b.customerId,
+                b.departureTime,
+                b.arrivalTime,
+                ${SHOWN_STATUS} AS status,
+                b.paymentStatus,
+                CONCAT(cu.firstName, ' ', cu.surname) AS passengerName,
+                cu.email AS passengerEmail,
+                cu.phone AS passengerPhone,
+                t.code AS trainName,
+                st1.name AS fromStation,
+                st2.name AS toStation,
+                bs.seats,
+                bs.totalAmount
+            FROM bookings b
+            JOIN customers cu ON b.customerId = cu.id
+            JOIN schedules s ON b.scheduleId = s.id
+            LEFT JOIN trains t ON s.trainId = t.id
+            LEFT JOIN stations st1 ON s.departureStation = st1.id
+            LEFT JOIN stations st2 ON s.stationId = st2.id
+            LEFT JOIN (
+                SELECT
+                    booked.bookingId,
+                    GROUP_CONCAT(seat.code ORDER BY seat.id SEPARATOR ', ') AS seats,
+                    SUM(booked.amount) AS totalAmount
+                FROM bookedSeats booked
+                JOIN seats seat ON booked.seatId = seat.id
+                GROUP BY booked.bookingId
+            ) bs ON bs.bookingId = b.id
+            ORDER BY b.id DESC
+        `);
+
+        return rows;
+    }
 
     // Runs work(conn, schedule) in a transaction that has the trip to itself. Everything
     // that takes or frees seats goes through here, so two requests can't both see a seat as

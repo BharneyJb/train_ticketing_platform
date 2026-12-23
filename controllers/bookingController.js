@@ -67,4 +67,19 @@ let allBookings = async (req, res) => {
     }
 }
 
-module.exports = { storeBooking, allBookings, findBooking, updateBooking, cancelBooking, deleteBooking }
+// Staff list: every customer's bookings
+let allBookingsForStaff = async (req, res) => {
+    res.send(await Booking.findAllWithDetails());
+}
+
+// Staff may cancel any booking, paid or not. A paid one is marked refund_due.
+let cancelBookingForStaff = async (req, res) => {
+    const { id } = await Booking.findByIdOrFail(req.params.id);
+
+    // An attempt we haven't heard about may have gone through
+    await payments.settleEarlierAttempts(id);
+    await Booking.cancelBooking(id);
+    res.json({ message: 'Booking cancelled' });
+}
+
+module.exports = { storeBooking, allBookings, allBookingsForStaff, findBooking, updateBooking, cancelBooking, cancelBookingForStaff, deleteBooking }

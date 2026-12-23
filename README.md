@@ -146,7 +146,11 @@ The frontend should orchestrate the following API sequence:
    cp .env.example .env
    node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"  # a value for JWT_SECRET
    ```
-4. **Run**:
+4. **Create the first staff account** (it signs in through "Staff sign in" in the app):
+   ```bash
+   ADMIN_PASSWORD='choose-a-password' npm run create-admin -- "Full Name" name@example.com
+   ```
+5. **Run**:
    ```bash
    npm run dev  # Development
    node app.js  # Production

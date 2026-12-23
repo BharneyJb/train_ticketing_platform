@@ -2,12 +2,12 @@ const auth = require('../middleware/auth')
 const { Router } = require('express');
 const router = Router();
 const { allCoaches, storeCoach, findCoach, updateCoach, deleteCoach } = require('../controllers/coachController');
-const { allBookings, storeBooking, findBooking, updateBooking, deleteBooking } = require('../controllers/bookingController');
+const { allBookingsForStaff, cancelBookingForStaff, storeBooking, findBooking, updateBooking, deleteBooking } = require('../controllers/bookingController');
 const { allCustomers, storeCustomer, findCustomer, updateCustomer, deleteCustomer } = require('../controllers/customerController');
 const { allSchedules, storeSchedule, findSchedule, updateSchedule, deleteSchedule } = require('../controllers/scheduleController');
 const { allSeats, storeSeat, findSeat, updateSeat, deleteSeat } = require('../controllers/seatController');
 const { allStations, storeStation, findStation, updateStation, deleteStation } = require('../controllers/stationController');
-const { storeFare, allFares, findFare, updateFare, deleteFare, faresWithAmounts } = require('../controllers/faresController');
+const { storeFare, allFares, findFare, updateFare, deleteFare, faresWithAmounts, updatePricing } = require('../controllers/faresController');
 const { allBookedSeats, storeBookedSeat, findBookedSeat, updateBookedSeat, deleteBookedSeat } = require('../controllers/bookedSeatController');
 const { allTrains, storeTrain, findTrain, updateTrain, deleteTrain } = require('../controllers/trainController');
 const { allAmounts, storeAmount, findAmount, updateAmount, deleteAmount } = require('../controllers/amountController');
@@ -35,7 +35,8 @@ router.route('/coaches').get(allCoaches).post(coachValidator, storeCoach)
 router.route('/coaches/:id').get(findCoach).put(updateCoach).delete(deleteCoach)
 
 //Booking route
-router.route('/bookings').get(allBookings).post(bookingValidator, storeBooking)
+router.post('/bookings/:id/cancel', cancelBookingForStaff)
+router.route('/bookings').get(allBookingsForStaff).post(bookingValidator, storeBooking)
 router.route('/bookings/:id').get(findBooking).put(updateBooking).delete(deleteBooking)
 
 
@@ -64,6 +65,7 @@ router.route('/stations/:id').get(findStation).put(updateStation).delete(deleteS
 //fares route
 router.route('/fares').get(allFares).post(fareValidator, storeFare)
 router.get('/fares/pricing', faresWithAmounts)
+router.put('/fares/pricing/:travelClassId', updatePricing)
 router.route('/fares/:id').get(findFare).put(updateFare).delete(deleteFare)
 
 

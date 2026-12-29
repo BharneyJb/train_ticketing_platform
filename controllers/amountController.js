@@ -1,7 +1,9 @@
+const pick = require('../pick')
+const FIELDS = ['amount']
 const Amount = require("../models/Amount")
 
 let storeAmount = async (req, res) => {
-    let newAmount = new Amount(req.body)
+    let newAmount = new Amount(pick(req.body, FIELDS))
     await newAmount.add()
     if (newAmount.id) {
         res.send('Amount saved successfully')
@@ -15,7 +17,7 @@ let storeAmount = async (req, res) => {
 let updateAmount = async (req, res)=>{
     const {id} = req.params;
     let existingAmountValue = await Amount.findByIdOrFail(id)
-    existingAmountValue.setProp(req.body)
+    existingAmountValue.setProp(pick(req.body, FIELDS))
     res.send(await existingAmountValue.update())
 
 }
@@ -36,4 +38,4 @@ let allAmounts = async (req, res) => {
     res.send(results)
 }
 
-module.exports = {storeAmount, allAmounts, findAmount, updateAmount, deleteAmount}
+module.exports = {storeAmount, allAmounts, findAmount, updateAmount, deleteAmount}

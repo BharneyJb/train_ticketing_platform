@@ -1,3 +1,4 @@
+const pick = require('../pick')
 const BookedSeat = require("../models/bookedSeat.js")
 
 // Model.add() uses property names as column names, so never pass it a raw body
@@ -20,7 +21,7 @@ let storeBookedSeat = async (req, res) => {
 let updateBookedSeat = async (req, res) => {
     const { id } = req.params;
     let bookedSeat = await BookedSeat.findByIdOrFail(id)
-    bookedSeat.setProp(req.body)
+    bookedSeat.setProp(pick(req.body, SEAT_FIELDS))
     res.send(await bookedSeat.update())
 }
 
@@ -42,4 +43,4 @@ let allBookedSeats = async (req, res) => {
     res.send(results)
 }
 
-module.exports = { storeBookedSeat, allBookedSeats, findBookedSeat, updateBookedSeat, deleteBookedSeat }
+module.exports = { storeBookedSeat, allBookedSeats, findBookedSeat, updateBookedSeat, deleteBookedSeat }

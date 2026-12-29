@@ -1,23 +1,30 @@
+const pick = require('../pick')
 const Schedule = require("../models/Schedule")
 const Coach = require("../models/Coach");
 const Fare = require("../models/Fare");
 const TravelClass = require("../models/TravelClass");
 const Seat = require("../models/Seat");
 
+const SCHEDULE_FIELDS = ['name', 'distance', 'trainId', 'departureStation', 'stationId', 'departureTime', 'arrivalTime']
+
+// The app sends times with a time zone, which MySQL only accepts as a Date
+const scheduleFrom = body => {
+    const fields = pick(body, SCHEDULE_FIELDS)
+    for (const key of ['departureTime', 'arrivalTime']) fields[key] = new Date(fields[key])
+    if (!fields.distance) fields.distance = null
+    return fields
+}
+
 let storeSchedule = async (req, res) => {
-    let schedule = new Schedule(req.body)
+    let schedule = new Schedule(scheduleFrom(req.body))
     await schedule.add()
-    if (schedule.id) {
-        res.send('Schedule saved')
-    } else {
-        res.send('Unable to save schedule')
-    }
+    res.status(201).json({ message: 'Schedule saved', id: schedule.id })
 }
 
 let updateSchedule = async (req, res) => {
     const { id } = req.params;
     let schedule = await Schedule.findByIdOrFail(id)
-    schedule.setProp(req.body)
+    schedule.setProp(scheduleFrom(req.body))
     res.send(await schedule.update())
 }
 
@@ -32,7 +39,7 @@ let findSchedule = async (req, res) => {
     res.send(schedule);
 }
 
-let allSchedules = async (req, res) => {
+let allSchedules = async (req, res, next) => {
     try {
         const connection = require("../models/connection");
 
@@ -78,8 +85,7 @@ let allSchedules = async (req, res) => {
 
         res.send(schedules);
     } catch (error) {
-        console.error('Error fetching schedules:', error);
-        res.status(500).send({ error: 'Failed to fetch schedules', message: error.message });
+        next(error)
     }
 }
 
@@ -91,7 +97,7 @@ let allSchedules = async (req, res) => {
  *   - at least 1 seat is still free on that trip
  * This powers the "Upcoming Trains" fast-track list on the Home screen.
  */
-let getUpcomingSchedules = async (req, res) => {
+let getUpcomingSchedules = async (req, res, next) => {
     try {
         const connection = require("../models/connection");
 
@@ -139,12 +145,11 @@ let getUpcomingSchedules = async (req, res) => {
 
         res.send(schedules);
     } catch (error) {
-        console.error('Error fetching upcoming schedules:', error);
-        res.status(500).send({ error: 'Failed to fetch upcoming schedules', message: error.message });
+        next(error)
     }
 }
 
-let getSchedulesByRoute = async (req, res) => {
+let getSchedulesByRoute = async (req, res, next) => {
     try {
         const { fromStationId, toStationId } = req.params;
         const { date } = req.query;
@@ -183,16 +188,11 @@ let getSchedulesByRoute = async (req, res) => {
         });
 
     } catch (error) {
-        console.error('Error fetching schedules by route:', error);
-
-        res.status(500).send({
-            error: 'Failed to fetch schedules',
-            message: error.message
-        });
+        next(error)
     }
 }
 
-let getScheduleOptions = async (req, res) => {
+let getScheduleOptions = async (req, res, next) => {
     try {
         const { id } = req.params;
         const { travelClassId } = req.query;
@@ -235,14 +235,8 @@ let getScheduleOptions = async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Error fetchung schedule options:", error);
-
-        res.status(500).send({
-            message: "Failed to fetch schedule options",
-            error: error.message
-        });
-
+        next(error)
     }
 }
 
-module.exports = { storeSchedule, allSchedules, findSchedule, updateSchedule, deleteSchedule, getSchedulesByRoute, getScheduleOptions, getUpcomingSchedules }
+module.exports = { storeSchedule, allSchedules, findSchedule, updateSchedule, deleteSchedule, getSchedulesByRoute, getScheduleOptions, getUpcomingSchedules }

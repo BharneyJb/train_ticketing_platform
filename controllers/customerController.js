@@ -25,8 +25,8 @@ let storeCustomer = async (req, res) => {
 
 
 let updateCustomer = async (req, res) => {
-    // Use authenticated customer from middleware
-    let customer = req.customer;
+    // Staff name the customer in the address; a customer can only change their own
+    let customer = req.admin ? await Customer.findByIdOrFail(req.params.id) : req.customer;
     // Copy only profile fields: a body containing "id" would update another customer
     const changes = {};
     for (const field of PROFILE_FIELDS) {
@@ -38,11 +38,8 @@ let updateCustomer = async (req, res) => {
             return res.status(409).json({ message: 'That email is already in use' });
         }
     }
-    if (changes.password) {
-        changes.password = bcrypt.hashSync(changes.password, 10);
-    } else {
-        delete changes.password;
-    }
+    // A stolen token must not be enough to take over the account. Use password reset.
+    delete changes.password;
     customer.setProp(changes);
     const updated = await customer.update();
     if (!updated) {
@@ -71,8 +68,7 @@ let deleteCustomer = async (req, res) => {
 }
 
 let findCustomer = async (req, res) => {
-    // Return authenticated customer from middleware
-    const customer = req.customer;
+    const customer = req.admin ? await Customer.findByIdOrFail(req.params.id) : req.customer;
     res.json({
         id: customer.id,
         firstName: customer.firstName,

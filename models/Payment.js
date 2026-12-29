@@ -27,12 +27,30 @@ class Payment extends Model {
         return rows.length ? new this(rows[0]) : null
     }
 
+    static async findRefundDue(bookingId) {
+        const [rows] = await connection.execute(
+            `SELECT * FROM payments WHERE bookingId = ? AND status = 'refund_due'`, [bookingId])
+        return rows
+    }
+
+    static async changeStatus(id, from, to) {
+        const [result] = await connection.execute(
+            'UPDATE payments SET status = ? WHERE id = ? AND status = ?', [to, id, from])
+        return result.affectedRows > 0
+    }
+
+    static async markBookingRefunded(bookingId) {
+        await connection.execute(
+            `UPDATE bookings SET paymentStatus = 'refunded' WHERE id = ? AND paymentStatus = 'refund_due'`,
+            [bookingId])
+    }
+
     // Attempts whose money is not accounted for. A failed or abandoned one counts too,
     // because the customer can still finish it in a checkout page that is open somewhere.
     static async findUnsettled(bookingId) {
         const [rows] = await connection.execute(
             `SELECT * FROM payments
-             WHERE bookingId = ? AND status NOT IN ('success', 'refund_due')
+             WHERE bookingId = ? AND status NOT IN ('success', 'refund_due', 'refunded')
              ORDER BY id DESC`,
             [bookingId]
         );

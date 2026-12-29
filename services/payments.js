@@ -45,4 +45,23 @@ const start = async (booking, email) => {
     });
 };
 
-module.exports = { settle, settleEarlierAttempts, start, REFUND_DUE };
+// Refunds every payment of this booking that is marked refund_due. Returns how many.
+const refund = async bookingId => {
+    let sent = 0;
+    for (const payment of await Payment.findRefundDue(bookingId)) {
+        // Claimed before Paystack is called, so two staff can't refund the same money twice
+        if (!await Payment.changeStatus(payment.id, 'refund_due', 'refunded')) continue;
+        try {
+            await paystack.refund(payment.reference);
+        } catch (error) {
+            await Payment.changeStatus(payment.id, 'refunded', 'refund_due');
+            throw error;
+        }
+        sent++;
+    }
+    if (!sent) throw httpError(409, 'There is nothing to refund on this booking');
+    await Payment.markBookingRefunded(bookingId);
+    return sent;
+};
+
+module.exports = { settle, settleEarlierAttempts, start, refund, REFUND_DUE };

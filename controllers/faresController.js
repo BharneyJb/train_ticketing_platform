@@ -1,8 +1,10 @@
+const pick = require('../pick')
+const FIELDS = ['passengerType', 'travelClassId', 'amountId']
 const Fare = require("../models/Fare.js")
 const TravelClass = require("../models/TravelClass")
 
 let storeFare = async (req, res) => {
-    let fare = new Fare(req.body)
+    let fare = new Fare(pick(req.body, FIELDS))
     await fare.add()
     if (fare.id) {
         res.send('fare saved successfully')
@@ -34,7 +36,7 @@ let updatePricing = async (req, res) => {
 let updateFare = async (req, res) => {
     const { id } = req.params;
     let fare = await Fare.findByIdOrFail(id)
-    fare.setProp(req.body)
+    fare.setProp(pick(req.body, FIELDS))
     res.send(await fare.update())
 }
 
@@ -63,4 +65,4 @@ module.exports = {
     deleteFare,
     faresWithAmounts,
     updatePricing
-}
+}

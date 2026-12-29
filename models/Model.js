@@ -58,7 +58,17 @@ class Model {
         return results.affectedRows > 0
     }
 
+    // Property names become column names, so refuse anything that could carry SQL
+    static assertColumns(keys) {
+        if (!keys.length || !keys.every(key => /^\w+$/.test(key))) {
+            const error = new Error('Invalid field name')
+            error.status = 400
+            throw error
+        }
+    }
+
     async add() {
+        this.constructor.assertColumns(Object.keys(this))
         let columns = Object.keys(this).join(', ');
         let placeholders = '?'.repeat(Object.keys(this).length).split('').join(', ')
 
@@ -75,6 +85,7 @@ class Model {
 
     async update() {
         let { id, createdAt, updatedAt, ...others } = this
+        this.constructor.assertColumns(Object.keys(others))
 
         let sql = `UPDATE ${this.constructor.tableName} SET ${Object.keys(others).join(' = ?, ') + ' = ? '} WHERE id = ?`
         const [results, fields] = await connection.execute(sql, [...(Object.values(others)), id])

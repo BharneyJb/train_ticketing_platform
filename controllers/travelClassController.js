@@ -1,7 +1,9 @@
+const pick = require('../pick')
+const FIELDS = ['name', 'description']
 const TravelClass = require("../models/TravelClass")
 
 let storeTravelClass = async (req, res) => {
-    let travelClass = new TravelClass(req.body)
+    let travelClass = new TravelClass(pick(req.body, FIELDS))
     await travelClass.add()
     if (travelClass.id) {
         res.send('TravelClass saved')
@@ -14,7 +16,7 @@ let updateTravelClass = async (req, res)=>{
     const {id} = req.params;
 
     let travelClass = await TravelClass.findByIdOrFail(id)
-    travelClass.setProp(req.body)
+    travelClass.setProp(pick(req.body, FIELDS))
     res.send(await travelClass.update())
 }
 
@@ -35,4 +37,4 @@ let allTravelClasses = async (req, res) => {
 }
 
 
-module.exports = {storeTravelClass, allTravelClasses, findTravelClass, updateTravelClass, deleteTravelClass}
+module.exports = {storeTravelClass, allTravelClasses, findTravelClass, updateTravelClass, deleteTravelClass}

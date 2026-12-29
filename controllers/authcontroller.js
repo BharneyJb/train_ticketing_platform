@@ -7,8 +7,7 @@ const login = async (req, res) => {
     }
     let admin = await Admin.login(email, password);
     if (admin) {
-        const token = signToken(admin, 'admin', '1y');
-        // localStorage.setItem("token", token);
+        const token = signToken(admin, 'admin', '12h');
         return res.json({ message: 'Login successful', token });
 
     }
@@ -16,4 +15,4 @@ const login = async (req, res) => {
 }
 
 
-module.exports = { login }
+module.exports = { login }

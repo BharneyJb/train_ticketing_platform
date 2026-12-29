@@ -44,4 +44,7 @@ const verify = async reference => {
     }
 };
 
-module.exports = { initialize, verify };
+// Asks Paystack to send the whole amount back to the customer
+const refund = reference => call(() => client().post('/refund', { transaction: reference }));
+
+module.exports = { initialize, verify, refund };

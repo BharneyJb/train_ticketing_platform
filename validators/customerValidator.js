@@ -19,4 +19,16 @@ const customerValidator = [
     checkValidationResult
 ]
 
+// For editing a profile: only what was sent is checked
+const profileValidator = [
+    body(['firstName', 'surname']).optional().isAlpha().withMessage('Letters only, with no spaces or hyphens').isLength({ max: 255 }),
+    body('gender').optional({ values: 'falsy' }).isIn(['Male', 'Female']).withMessage('Choose Male or Female'),
+    body('email').optional().isEmail().withMessage('Enter a valid email address').isLength({ max: 255 }),
+    body('dob').optional({ values: 'falsy' }).isDate().withMessage('Date of birth must look like 1995-05-23').isBefore().withMessage('Date of birth cannot be in the future'),
+    body('phone').optional({ values: 'falsy' }).isMobilePhone('en-NG').withMessage('Enter a Nigerian number, such as 08031234567'),
+    body('nin').optional({ values: 'falsy' }).isNumeric().withMessage('NIN must be numbers only').isLength({ max: 11 }).withMessage('NIN cannot be more than 11 digits'),
+    checkValidationResult
+]
+
 module.exports = customerValidator
+module.exports.profile = profileValidator

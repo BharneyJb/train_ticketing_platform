@@ -1,8 +1,10 @@
+const pick = require('../pick')
+const FIELDS = ['stationCode', 'name', 'city']
 const Station = require("../models/Station.js")
 
 
 let storeStation = async (req, res) => {
-    let station = new Station(req.body)
+    let station = new Station(pick(req.body, FIELDS))
     await station.add()
     if (station.id) {
         res.send('station saved successfully')
@@ -14,7 +16,7 @@ let storeStation = async (req, res) => {
 let updateStation = async (req, res)=>{
     const {id} = req.params;
     let station = await Station.findByIdOrFail(id)
-    station.setProp(req.body)
+    station.setProp(pick(req.body, FIELDS))
     
     res.send(await station.update())
 }
@@ -35,4 +37,4 @@ let allStations =  async (req, res)=>{
     res.send(results)
 }
 
-module.exports = {storeStation, allStations, findStation, updateStation, deleteStation}
+module.exports = {storeStation, allStations, findStation, updateStation, deleteStation}

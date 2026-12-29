@@ -4,6 +4,12 @@ const bcrypt = require('bcrypt');
 
 class Customer extends Model {
 
+    // Used whenever a record is sent as JSON, so the password hash never leaves the server
+    toJSON() {
+        const { password, ...visible } = this
+        return visible
+    }
+
     static async findByEmail(email) {
         let sql = `SELECT * FROM ${this.tableName} WHERE email = ?`
         const [rows, fields] = await connection.execute(sql, [email])
@@ -30,4 +36,4 @@ class Customer extends Model {
 
 
 
-module.exports = Customer
+module.exports = Customer

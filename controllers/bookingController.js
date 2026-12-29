@@ -1,33 +1,17 @@
 const Booking = require("../models/Booking")
 const payments = require("../services/payments")
+const tickets = require("../services/tickets")
 
 let storeBooking = async (req, res) => {
-    try {
-        const customerId = req.customer.id;
+    const bookingId = await Booking.createBooking({
+        ...req.body,
+        customerId: req.customer.id
+    });
 
-        const bookingId = await Booking.createBooking({
-            ...req.body,
-            customerId
-        });
-
-        res.status(201).json({
-            message: "Booking created successfully",
-            bookingId
-        });
-    } catch (error) {
-        console.error("Error creating booking:", error);
-
-        res.status(error.status || 400).json({
-            message: error.message
-        });
-    }
-}
-
-let updateBooking = async (req, res) => {
-    const { id } = req.params;
-    let booking = await Booking.findByIdOrFail(id)
-    booking.setProp(req.body)
-    res.send(await booking.update())
+    res.status(201).json({
+        message: "Booking created successfully",
+        bookingId
+    });
 }
 
 // Lets a customer give up an unpaid booking, so its seats are free at once
@@ -41,11 +25,6 @@ let cancelBooking = async (req, res) => {
     res.json({ message: 'Booking cancelled', bookingId: booking.id, status: 'Cancelled' })
 }
 
-let deleteBooking = async (req, res) => {
-    const { id } = req.params;
-    res.send(await Booking.delete(id))
-}
-
 let findBooking = async (req, res) => {
     const { id } = req.params;
     // This handler also serves the admin route, where any booking may be read
@@ -57,14 +36,23 @@ let findBooking = async (req, res) => {
 }
 
 let allBookings = async (req, res) => {
-    try {
-        const customerId = req.customer.id;
-        let results = await Booking.findByCustomerId(customerId);
-        res.send(results);
-    } catch (error) {
-        console.error("Error fetching bookings:", error);
-        res.status(500).json({ message: "Internal server error" });
-    }
+    const results = await Booking.findByCustomerId(req.customer.id);
+    // A paid ticket carries a signed code for its QR
+    res.send(results.map(booking => booking.status === 'Paid'
+        ? { ...booking, ticketCode: tickets.codeFor(booking.id) }
+        : booking));
+}
+
+// Sends back the money for payments that could not be kept
+let refundBooking = async (req, res) => {
+    const { id } = await Booking.findByIdOrFail(req.params.id);
+    const count = await payments.refund(id);
+    res.json({ message: count === 1 ? 'Refund sent to Paystack' : `${count} refunds sent to Paystack` });
+}
+
+// A scan at the gate: checks the ticket and marks it used
+let boardTicket = async (req, res) => {
+    res.json(await tickets.board(req.body.code));
 }
 
 // Staff list: every customer's bookings
@@ -82,4 +70,4 @@ let cancelBookingForStaff = async (req, res) => {
     res.json({ message: 'Booking cancelled' });
 }
 
-module.exports = { storeBooking, allBookings, allBookingsForStaff, findBooking, updateBooking, cancelBooking, cancelBookingForStaff, deleteBooking }
+module.exports = { storeBooking, allBookings, allBookingsForStaff, findBooking, cancelBooking, cancelBookingForStaff, refundBooking, boardTicket }

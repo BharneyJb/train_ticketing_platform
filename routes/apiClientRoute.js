@@ -1,12 +1,4 @@
-const {
-    initializePayment,
-    verifyPayment
-} = require("../controllers/paymentController");
-
-console.log("Payment controller:", {
-    initializePayment,
-    verifyPayment
-});
+const { initializePayment, verifyPayment } = require("../controllers/paymentController");
 const { Router } = require("express");
 const { allCoaches, findCoach } = require("../controllers/coachController");
 const { findBooking, storeBooking, allBookings, cancelBooking } = require("../controllers/bookingController");
@@ -19,13 +11,21 @@ const { allBookedSeats } = require("../controllers/bookedSeatController");
 const { allTrains, findTrain } = require("../controllers/trainController");
 const { findAmount } = require("../controllers/amountController");
 const customerValidator = require("../validators/customerValidator");
+const passwordValidator = require("../validators/passwordValidator");
+const limit = require("../middleware/limit");
+const { forgotPassword, verifyCode, resetPassword } = require("../controllers/passwordController");
 
 const router = Router()
 const customerAuth = require("../middleware/customerAuth")
 const { customerLogin } = require('../controllers/customerAuthController')
 
 // ─── Public routes (no auth required) ────────────────────────────────────────
-router.route('/login').get((req, res) => { }).post(customerLogin)
+router.post('/login', limit(), customerLogin)
+
+// Password reset: an emailed 6-digit code
+router.post('/forgot-password', limit(), passwordValidator.forgot, forgotPassword)
+router.post('/verify-otp', limit(), passwordValidator.verify, verifyCode)
+router.post('/reset-password', limit(), passwordValidator.reset, resetPassword)
 
 // Register: must sit above customerAuth middleware so unauthenticated users can access it
 router.post('/register', customerValidator, storeCustomer)
@@ -52,7 +52,7 @@ router.get("/coaches/:id", findCoach);
 
 // customer routes (the logged-in customer's own profile)
 router.get("/customers", findCustomer);
-router.put("/customers", updateCustomer);
+router.put("/customers", customerValidator.profile, updateCustomer);
 
 // booking routes
 router.get("/bookings", allBookings);

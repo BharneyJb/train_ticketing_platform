@@ -5,6 +5,7 @@ const startPaystack = async () => {
     const transactions = new Map();
     const paystack = {
         down: false,
+        refunds: [],
         started: () => [...transactions.values()],
         // Sets what verify reports for a reference
         set: (reference, changes) => Object.assign(transactions.get(reference), changes),
@@ -30,6 +31,12 @@ const startPaystack = async () => {
                 status: true,
                 data: { reference, access_code: `code-${reference}`, authorization_url: 'https://checkout.example' },
             });
+        }
+
+        if (req.method === 'POST' && req.url === '/refund') {
+            const { transaction } = JSON.parse(raw);
+            paystack.refunds.push(transaction);
+            return reply(res, 200, { status: true, data: { transaction, status: 'pending' } });
         }
 
         const reference = decodeURIComponent(req.url.replace('/transaction/verify/', ''));

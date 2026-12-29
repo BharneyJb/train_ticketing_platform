@@ -8,6 +8,8 @@ const httpError = require("../httpError")
 const HOLD_MINUTES = Number(process.env.SEAT_HOLD_MINUTES) || 15;
 
 
+const MAX_PASSENGERS = 6;
+
 // 'Expired': unpaid, and the seats are no longer held
 const SHOWN_STATUS = `IF(
     b.status = 'Pending' AND (b.holdExpiresAt IS NULL OR b.holdExpiresAt <= NOW()),
@@ -38,6 +40,7 @@ class Booking extends Model {
             b.customerId,
             b.paymentStatus,
             b.holdExpiresAt,
+            b.boardedAt,
 
             ${SHOWN_STATUS} AS status,
 
@@ -137,7 +140,9 @@ class Booking extends Model {
                 st1.name AS fromStation,
                 st2.name AS toStation,
                 bs.seats,
-                bs.totalAmount
+                bs.totalAmount,
+                b.boardedAt,
+                (SELECT COUNT(*) FROM payments p WHERE p.bookingId = b.id AND p.status = 'refund_due') AS refundsDue
             FROM bookings b
             JOIN customers cu ON b.customerId = cu.id
             JOIN schedules s ON b.scheduleId = s.id
@@ -212,6 +217,13 @@ class Booking extends Model {
         const seatIds = passengers.map(passenger => Number(passenger.seatId));
         if (seatIds.length === 0) {
             throw httpError(400, "Choose at least one seat");
+        }
+        if (seatIds.length > MAX_PASSENGERS) {
+            throw httpError(400, `You can book up to ${MAX_PASSENGERS} seats at once`);
+        }
+        // Anything but 'Adult' would otherwise be charged the child fare
+        if (!passengers.every(passenger => ['Adult', 'Child'].includes(passenger.passengerType))) {
+            throw httpError(400, "Each passenger must be an Adult or a Child");
         }
         if (new Set(seatIds).size !== seatIds.length) {
             throw httpError(400, "Each passenger needs a different seat");
@@ -337,7 +349,7 @@ class Booking extends Model {
             const [[payment]] = await conn.execute(
                 `SELECT * FROM payments WHERE id = ? FOR UPDATE`, [id]
             );
-            if (['success', 'refund_due'].includes(payment.status)) {
+            if (['success', 'refund_due', 'refunded'].includes(payment.status)) {
                 return { status: payment.status, booking };
             }
 

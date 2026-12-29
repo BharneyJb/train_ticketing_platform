@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit')
+const { rateLimit } = require('express-rate-limit')
 
 // Slows down password and code guessing. Only failed requests count.
 module.exports = () => rateLimit({

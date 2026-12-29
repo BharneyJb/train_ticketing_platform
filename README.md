@@ -86,9 +86,10 @@ The frontend should orchestrate the following API sequence:
 6. **Payment**: `POST /payments/initialize` $\rightarrow$ Paystack checkout $\rightarrow$ `GET /payments/verify/:reference`. To retry, call `initialize` again for the same booking: it first checks whether an earlier attempt went through, and answers `status: "Paid"` if so.
 7. **Ticket**: show one only when the booking's `status` is `Paid`.
 
-`GET /bookings` gives each booking a `status`: `Pending` (seats held), `Expired` (unpaid, seats released, can still be paid if nobody took them), `Paid` or `Cancelled`. A `paymentStatus` of `refund_due` means money arrived that has to be sent back by hand. `POST /bookings/:id/cancel` gives up an unpaid booking.
+`GET /bookings` gives each booking a `status`: `Pending` (seats held), `Expired` (unpaid, seats released, can still be paid if nobody took them), `Paid` or `Cancelled`. A `paymentStatus` of `refund_due` means money arrived that has to be sent back; staff do this with `POST /admin/bookings/:id/refund`, after which it reads `refunded`. Each paid booking also carries a signed `ticketCode`, which staff check at the gate with `POST /admin/tickets/board`. `POST /bookings/:id/cancel` gives up an unpaid booking.
 
 #### 2. Authentication Flow
+- **Forgotten password**: `POST /forgot-password` emails a 6-digit code, `POST /verify-otp` checks it, `POST /reset-password` sets the new password. Sending email needs `BREVO_API_KEY` and `EMAIL_FROM` (a sender you have verified in Brevo); without them these answer 503.
 - **Login**: `POST /login` $\rightarrow$ Receive JWT $\rightarrow$ Store in secure storage.
 - **Authorization**: Attach `Authorization: Bearer <token>` to all requests to protected routes.
 - **Profile**: `GET /customers` $\rightarrow$ Populate user profile in the app.
